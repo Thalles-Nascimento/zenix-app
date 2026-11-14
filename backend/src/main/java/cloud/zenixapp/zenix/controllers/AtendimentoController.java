@@ -61,6 +61,8 @@ public class AtendimentoController {
     // Classe padrão para 'log'
     private static final String CLASS_NAME = "AtendimentoController";
 
+    private static final String PARAMS = "(/[id])";
+
     // Entidade padrão para 'log'
     private static final String ENTITY_NAME = "Atendimento";
 
@@ -248,7 +250,7 @@ public class AtendimentoController {
     })
     @Operation(summary = "Deletar atendimento", description = "Endpoint para deletar um atendimento")
     public ResponseEntity<SuccessResponseDTO> deleteAtendimento(@PathVariable String id) {
-        HelpersLogs.logInfoController(HttpMethod.DELETE.name() + "(/[id])", CLASS_NAME, "deleteAtendimento", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.DELETE.name() + PARAMS, CLASS_NAME, "deleteAtendimento", apiUrl);
 
         log.debug("Deletando atendimento...");
         ResponseEntity<SuccessResponseDTO> response = ResponseEntity.status(HttpStatus.OK)
@@ -294,7 +296,7 @@ public class AtendimentoController {
     })
     @Operation(summary = "Atualizar atendimento por ID", description = "Endpoint para atualiza um atendimento por ID")
     public ResponseEntity<Object> updateByAtendimento(@PathVariable String id, @RequestBody @Valid AtendimentoRequestDTO atendimentoRequestDTO, BindingResult result) {
-        HelpersLogs.logInfoController(HttpMethod.PUT.name() + "(/[id])", CLASS_NAME, "updateByAtendimento", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.PUT.name() + PARAMS, CLASS_NAME, "updateByAtendimento", apiUrl);
 
         if(result.hasErrors()){
             if (BindingHandler.isErrorNull(result)){
@@ -352,7 +354,7 @@ public class AtendimentoController {
     })
     @Operation(summary = "Ativar atendimento", description = "Endpoint para ativar um atendimento do sistema")
     public ResponseEntity<SuccessResponseDTO> ativarAtendimento(@PathVariable String id) {
-        HelpersLogs.logInfoController(HttpMethod.PATCH.name() + "(/[id])", CLASS_NAME, "ativarAtendimento", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.PATCH.name() + PARAMS, CLASS_NAME, "ativarAtendimento", apiUrl);
 
         log.debug("Ativando atendimento...");
         ResponseEntity<SuccessResponseDTO> response = ResponseEntity.status(HttpStatus.OK)
