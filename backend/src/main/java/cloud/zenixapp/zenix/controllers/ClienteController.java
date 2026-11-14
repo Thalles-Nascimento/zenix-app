@@ -177,8 +177,8 @@ public class ClienteController {
             @ApiResponse(responseCode = "404", description = "Clientes não foram encontrados", useReturnTypeSchema = true)
     })
     @Operation(summary = "Listar Todos os Clientes", description = "Endpoint para listar todos os clientes")
-    public ResponseEntity<List<ClientePlanosResumoResponseDTO>> findAllClientes(){
-        HelpersLogs.logInfoController(HttpMethod.GET.name(), CLASS_NAME, "findAllClientes", apiUrl);
+    public ResponseEntity<List<ClientePlanosResumoResponseDTO>> findAll(){
+        HelpersLogs.logInfoController(HttpMethod.GET.name(), CLASS_NAME, "findAll", apiUrl);
 
         log.debug("Buscando clientes...");
         ResponseEntity<List<ClientePlanosResumoResponseDTO>> response = ResponseEntity.status(HttpStatus.OK)
