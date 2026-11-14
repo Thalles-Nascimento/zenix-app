@@ -250,7 +250,7 @@ public class AtendimentoController {
     })
     @Operation(summary = "Deletar atendimento", description = "Endpoint para deletar um atendimento")
     public ResponseEntity<SuccessResponseDTO> deletarAtendimento(@PathVariable String id) {
-        HelpersLogs.logInfoController(HttpMethod.DELETE.name() + PARAMS, CLASS_NAME, "deleteAtendimento", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.DELETE.name() + PARAMS, CLASS_NAME, "deletarAtendimento", apiUrl);
 
         log.debug("Deletando atendimento...");
         ResponseEntity<SuccessResponseDTO> response = ResponseEntity.status(HttpStatus.OK)
@@ -296,7 +296,7 @@ public class AtendimentoController {
     })
     @Operation(summary = "Atualizar atendimento por ID", description = "Endpoint para atualiza um atendimento por ID")
     public ResponseEntity<Object> atualizarAtendimento(@PathVariable String id, @RequestBody @Valid AtendimentoRequestDTO atendimentoRequestDTO, BindingResult result) {
-        HelpersLogs.logInfoController(HttpMethod.PUT.name() + PARAMS, CLASS_NAME, "updateByAtendimento", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.PUT.name() + PARAMS, CLASS_NAME, "atualizarAtendimento", apiUrl);
 
         if(result.hasErrors()){
             if (BindingHandler.isErrorNull(result)){
