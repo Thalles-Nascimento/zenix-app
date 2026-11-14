@@ -249,7 +249,7 @@ public class AtendimentoController {
             @ApiResponse(responseCode = "404", description = "Atendimento não encontrado", useReturnTypeSchema = true)
     })
     @Operation(summary = "Deletar atendimento", description = "Endpoint para deletar um atendimento")
-    public ResponseEntity<SuccessResponseDTO> deleteAtendimento(@PathVariable String id) {
+    public ResponseEntity<SuccessResponseDTO> deletarAtendimento(@PathVariable String id) {
         HelpersLogs.logInfoController(HttpMethod.DELETE.name() + PARAMS, CLASS_NAME, "deleteAtendimento", apiUrl);
 
         log.debug("Deletando atendimento...");
@@ -295,7 +295,7 @@ public class AtendimentoController {
             @ApiResponse(responseCode = "400", description = "Campos com nulos ou fora do padrão", useReturnTypeSchema = true)
     })
     @Operation(summary = "Atualizar atendimento por ID", description = "Endpoint para atualiza um atendimento por ID")
-    public ResponseEntity<Object> updateByAtendimento(@PathVariable String id, @RequestBody @Valid AtendimentoRequestDTO atendimentoRequestDTO, BindingResult result) {
+    public ResponseEntity<Object> atualizarAtendimento(@PathVariable String id, @RequestBody @Valid AtendimentoRequestDTO atendimentoRequestDTO, BindingResult result) {
         HelpersLogs.logInfoController(HttpMethod.PUT.name() + PARAMS, CLASS_NAME, "updateByAtendimento", apiUrl);
 
         if(result.hasErrors()){
