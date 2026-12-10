@@ -9,15 +9,18 @@ import cloud.zenixapp.zenix.models.dtos.requests.ClientePlanoRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.requests.ClienteRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.requests.ClienteUpdateRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.SuccessResponseDTO;
+import cloud.zenixapp.zenix.models.dtos.responses.atendimentos.AtendimentoResponseDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.clientes.ClientePlanosResumoResponseDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.clientes.ClienteSimplesPlanosResponseDTO;
 import cloud.zenixapp.zenix.models.entities.Clientes;
 import cloud.zenixapp.zenix.models.entities.TelefoneCliente;
+import cloud.zenixapp.zenix.models.entities.Tenants;
 import cloud.zenixapp.zenix.repositories.ClienteRepository;
 import cloud.zenixapp.zenix.repositories.TelefoneRepository;
 import lombok.extern.log4j.Log4j2;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +33,27 @@ import java.util.Optional;
 import static cloud.zenixapp.zenix.configs.utils.HelpersVar.*;
 
 
+/**
+ * <h2>
+ *     Serviço que estabelece as regras de negócio do Domínio Cliente.
+ * </h2>
+ * Métodos suportados:
+ * {@link ClienteService#inserirCliente(ClienteRequestDTO) Inserir Cliente}
+ * {@link ClienteService#clientePorNome(String) Listar Cliente pelo nome}
+ * {@link ClienteService#clientesByCelular(String) Listar Clientes pelo celular}
+ * {@link ClienteService#buscarTodosClientes() Listar todos os Clientes}
+ * {@link ClienteService#retiraRetornoCliente(String, String) Retira retorno do Cliente}
+ * {@link ClienteService#resetarContadoresMensais() Reseta contador mensal do plano do Cliente}
+ * {@link ClienteService#inserirPlano(String, ClientePlanoRequestDTO) Inserir um plano ao Cliente}
+ * {@link ClienteService#retirarPlano(String) Retira o plano do Cliente}
+ * {@link ClienteService#atualizarCliente(String, ClienteUpdateRequestDTO) Atualizar um Cliente}
+ * {@link ClienteService#deletarCliente(String) Deleta um Cliente}
+ * {@link ClienteService#ativarCliente(String) Ativa um Cliente}
+ * {@link ClienteService#atualizarRetornoDoCliente(String, String) Atualiza retorno do Cliente}
+ *
+ * @version 1.0
+ * @author Thalles Nascimento
+ */
 @Log4j2
 @Service
 public class ClienteService {
@@ -52,6 +76,21 @@ public class ClienteService {
     private final ClienteMapper clienteMapper;
     private final PlanosService planosService;
 
+    /**
+     * <h2>
+     *     Construtor padrão da classe ClienteService para automatizar a injeção de dependência gerenciada pelo Spring.
+     * </h2>
+     *
+     * @param clienteRepository Repositório do domínio cliente utilizado para realizar consultas no banco de dados.
+     * @param telefoneRepository Repositório do domínio telefone utilizado para realizar consultas no banco de dados.
+     * @param clienteMapper Mapeia uma entidade para um DTO e vice-versa.
+     * @param planosService Classe responsável pelas regras de negócio do domínio plano.
+     * @see ClienteRepository
+     * @see TelefoneRepository
+     * @see ClienteMapper
+     * @see PlanosService
+     * @see Tenants
+     */
     public ClienteService(ClienteRepository clienteRepository, TelefoneRepository telefoneRepository, ClienteMapper clienteMapper, PlanosService planosService) {
         this.clienteRepository = clienteRepository;
         this.telefoneRepository = telefoneRepository;
@@ -59,10 +98,21 @@ public class ClienteService {
         this.planosService = planosService;
     }
 
+    /**
+     * <h2>
+     *     Método para inserir um cliente.
+     * </h2>
+
+     * @param clienteDTO DTO responsável pela exposição dos dados necessários para inserção do cliente.
+     * @return {@link SuccessResponseDTO}
+     * @see Transactional
+     * @see SuccessResponseDTO
+     * @see TelefoneCliente
+     */
     @Transactional
-    public SuccessResponseDTO save(@NonNull ClienteRequestDTO clienteDTO){
+    public SuccessResponseDTO inserirCliente(@NonNull ClienteRequestDTO clienteDTO){
         long inicio = System.currentTimeMillis();
-        HelpersLogs.logInfoServices("Inserir Cliente", CLASS_NAME, "save");
+        HelpersLogs.logInfoServices("Inserir Cliente", CLASS_NAME, "inserirCliente");
 
         String tenantId = TenantContext.getTenantId();
 
@@ -106,7 +156,17 @@ public class ClienteService {
         return successResponseDTO;
     }
 
-//  Lista os clientes pelo nome
+    /**
+     * <h2>
+     *     Método para listar um cliente pelo nome.
+     * </h2>
+     *
+     * @return {@link ClientePlanosResumoResponseDTO}
+     *
+     * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso o cliente não seja encontrado.
+     *
+     * @see ClientePlanosResumoResponseDTO
+     */
     public ClientePlanosResumoResponseDTO clientePorNome(String nome){
         long inicio = System.currentTimeMillis();
         HelpersLogs.logInfoServices("Listar Cliente Pelo Nome", CLASS_NAME, "clientePorNome");
@@ -125,7 +185,17 @@ public class ClienteService {
         throw new NotFoundException(MESSAGE_EXCEPTION_NOT_FOUND);
     }
 
-//  Lista os clientes por telefone - Endpoint para Fila
+    /**
+     * <h2>
+     *     Método para listar clientes pelo celular.
+     * </h2>
+     *
+     * @return List<{@link ClienteSimplesPlanosResponseDTO}>
+     *
+     * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso a lista esteja vazia.
+     *
+     * @see ClienteSimplesPlanosResponseDTO
+     */
     public List<ClienteSimplesPlanosResponseDTO> clientesByCelular(String celular) {
         long inicio = System.currentTimeMillis();
         HelpersLogs.logInfoServices("Listar Cliente Pelo Número de Telefone", CLASS_NAME, "clientesByTelefone");
@@ -145,7 +215,17 @@ public class ClienteService {
     }
 
 
-    //  Listar todos os clientes
+    /**
+     * <h2>
+     *     Método para listar todos os clientes.
+     * </h2>
+     *
+     * @return List<{@link ClientePlanosResumoResponseDTO}>
+     *
+     * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso a lista esteja vazia.
+     *
+     * @see ClientePlanosResumoResponseDTO
+     */
     public List<ClientePlanosResumoResponseDTO> buscarTodosClientes() {
         long inicio = System.currentTimeMillis();
         HelpersLogs.logInfoServices("Listar Todos os Clientes", CLASS_NAME, "buscarTodosClientes");
@@ -164,6 +244,16 @@ public class ClienteService {
         return response;
     }
 
+    /**
+     * <h2>
+     *     Método para listar todos os clientes.
+     * </h2>
+     *
+     * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso a lista esteja vazia.
+     *
+     * @see ClientePlanosResumoResponseDTO
+     * @see Transactional
+     */
     @Transactional
     public void retiraRetornoCliente(String nome, String tenantId) {
         HelpersLogs.logInfoServices("Retirar retorno do Cliente", CLASS_NAME, "retiraRetornoCliente");
@@ -184,6 +274,16 @@ public class ClienteService {
                 });
     }
 
+    /**
+     * <h2>
+     *     Método que reseta o contador mensal do plano.
+     * </h2>
+     * <p>
+     *     É usada a agenda do Spring para controlar a rotina de reset.
+     * </p>
+     * @see Scheduled
+     * @see Transactional
+     */
     @Scheduled(cron = "0 0 0 * * *")
     @Transactional
     public void resetarContadoresMensais() {
@@ -196,6 +296,19 @@ public class ClienteService {
 
     }
 
+    /**
+     * <h2>
+     *     Método para inserir um plano ao cliente.
+     * </h2>
+
+     * @param id Identificador do cliente que receberá o plano.
+     * @param requestDTO DTO responsável pela exposição do identificador do plano que será usado pelo cliente.
+     * @return {@link SuccessResponseDTO}
+     *
+     * @see Transactional
+     * @see SuccessResponseDTO
+     * @see ClientePlanoRequestDTO
+     */
     @Transactional
     public SuccessResponseDTO inserirPlano(String id, ClientePlanoRequestDTO requestDTO) throws NotFoundException {
         long inicio = System.currentTimeMillis();
