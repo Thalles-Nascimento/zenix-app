@@ -117,7 +117,7 @@ public class ClienteController {
 
         log.debug("Inserindo cliente...");
         ResponseEntity<Object> response = ResponseEntity.status(HttpStatus.CREATED)
-                .body(clienteService.save(clienteDTO));
+                .body(clienteService.inserirCliente(clienteDTO));
 
         HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.CREATED, "Cliente inserido.");
         return response;
