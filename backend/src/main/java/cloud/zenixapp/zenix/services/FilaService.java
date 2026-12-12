@@ -1,6 +1,7 @@
 package cloud.zenixapp.zenix.services;
 
 import cloud.zenixapp.zenix.configs.TenantContext;
+import cloud.zenixapp.zenix.configs.exceptions.ConflictException;
 import cloud.zenixapp.zenix.configs.exceptions.FilaException;
 import cloud.zenixapp.zenix.configs.exceptions.NotFoundException;
 import cloud.zenixapp.zenix.models.dtos.requests.FilaRequestDTO;
@@ -42,8 +43,9 @@ public class FilaService {
     }
 
     @Transactional
-    public SuccessFilaResponseDTO inserirAtendimentoFila(FilaRequestDTO filaDTO) {
+    public SuccessResponseDTO inserirAtendimentoFila(FilaRequestDTO filaDTO) {
         String tenant = TenantContext.getTenantId();
+        if (!verificarClienteNaFila(filaDTO.nomeCliente(), tenant)) throw new ConflictException("Cliente já está na fila");
 
         Fila fila = new Fila(); // Verificar a existência do atendimento na fila!
 
@@ -58,11 +60,9 @@ public class FilaService {
 
             filaRepository.save(fila);
 
-            return new SuccessFilaResponseDTO(
-                    fila.getId(),
-                    fila.getNomeCliente(),
-                    fila.getServico(),
-                    fila.getStatus()
+            return new SuccessResponseDTO(
+                    HttpStatus.OK.value(),
+                    "Cliente inserido na fila com sucesso!"
             );
         }
 
@@ -78,12 +78,14 @@ public class FilaService {
         filaRepository.save(fila);
 
 
-        return new SuccessFilaResponseDTO(
-                fila.getId(),
-                fila.getNomeCliente(),
-                fila.getServico(),
-                fila.getStatus()
+        return new SuccessResponseDTO(
+                HttpStatus.OK.value(),
+                "Cliente inserido na fila com sucesso!"
         );
+    }
+
+    public boolean verificarClienteNaFila(String nomeCliente, String tenant){
+        return filaRepository.existsByNomeClienteAndTenant(nomeCliente, tenant);
     }
 
     public List<FilaProjectionView> getFilasByUser(){
