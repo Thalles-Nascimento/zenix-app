@@ -29,6 +29,8 @@ public interface FilaAtendimentoRepository extends JpaRepository<Fila, String> {
     @NativeQuery("UPDATE fila_atendimentos SET fila_usuario_id = :usuarioId WHERE id = :id AND tenant_id = :tenantId")
     void setarUsuario(@Param("id") String id, @Param("tenantId") String tenantId, @Param("usuarioId") String usuarioId);
 
+    boolean existsByNomeClienteAndTenant(String nomeCliente, String tenant);
+
     @NativeQuery(
             value = "SELECT " +
                     "f.id AS id," +
