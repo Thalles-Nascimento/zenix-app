@@ -1,4 +1,4 @@
-# Configurando o arquivo .env e .env.dev
+# Configurando o arquivo .env
 
 ## 1 - Config padrão para Docker - Criar arquivo .env
 DB_PASSWORD=<sua_senha>
