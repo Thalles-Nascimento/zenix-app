@@ -1,11 +1,11 @@
 package cloud.zenixapp.zenix.services;
 
 import cloud.zenixapp.zenix.configs.TenantContext;
+import cloud.zenixapp.zenix.configs.exceptions.ConflictException;
 import cloud.zenixapp.zenix.configs.exceptions.FilaException;
 import cloud.zenixapp.zenix.configs.exceptions.NotFoundException;
 import cloud.zenixapp.zenix.models.dtos.requests.FilaRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.SuccessResponseDTO;
-import cloud.zenixapp.zenix.models.dtos.responses.filas.SuccessFilaResponseDTO;
 import cloud.zenixapp.zenix.models.entities.Fila;
 import cloud.zenixapp.zenix.models.entities.Usuarios;
 import cloud.zenixapp.zenix.models.interfaces.FilaProjectionView;
@@ -42,10 +42,12 @@ public class FilaService {
     }
 
     @Transactional
-    public SuccessFilaResponseDTO inserirAtendimentoFila(FilaRequestDTO filaDTO) {
+    public SuccessResponseDTO inserirAtendimentoFila(FilaRequestDTO filaDTO) {
         String tenant = TenantContext.getTenantId();
 
-        Fila fila = new Fila(); // Verificar a existência do atendimento na fila!
+        if (verificarClienteNaFila(filaDTO.nomeCliente(), tenant)) throw new ConflictException("Cliente já está na fila");
+
+        Fila fila = new Fila();
 
         if(filaDTO.semPreferencia()){
             fila.setNomeCliente(filaDTO.nomeCliente());
@@ -58,11 +60,9 @@ public class FilaService {
 
             filaRepository.save(fila);
 
-            return new SuccessFilaResponseDTO(
-                    fila.getId(),
-                    fila.getNomeCliente(),
-                    fila.getServico(),
-                    fila.getStatus()
+            return new SuccessResponseDTO(
+                    HttpStatus.OK.value(),
+                    "Cliente inserido na fila com sucesso!"
             );
         }
 
@@ -78,12 +78,14 @@ public class FilaService {
         filaRepository.save(fila);
 
 
-        return new SuccessFilaResponseDTO(
-                fila.getId(),
-                fila.getNomeCliente(),
-                fila.getServico(),
-                fila.getStatus()
+        return new SuccessResponseDTO(
+                HttpStatus.OK.value(),
+                "Cliente inserido na fila com sucesso!"
         );
+    }
+
+    public boolean verificarClienteNaFila(String nomeCliente, String tenant){
+        return filaRepository.verificarExistenciaCliente(nomeCliente, tenant).isPresent();
     }
 
     public List<FilaProjectionView> getFilasByUser(){

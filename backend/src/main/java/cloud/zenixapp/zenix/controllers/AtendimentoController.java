@@ -17,17 +17,19 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
+import static cloud.zenixapp.zenix.configs.utils.HelpersVar.CAMADA_CONTROLLER;
+import static cloud.zenixapp.zenix.configs.utils.HelpersVar.TIME_ZONE;
 
 /**
  * <h2>
@@ -59,8 +61,7 @@ public class AtendimentoController {
     // Classe padrão para 'log'
     private static final String CLASS_NAME = "AtendimentoController";
 
-    // Camada padrão para 'log'
-    private static final String CAMADA = "CONTROLLER";
+    private static final String PARAMS = "(/[id])";
 
     // Entidade padrão para 'log'
     private static final String ENTITY_NAME = "Atendimento";
@@ -88,8 +89,9 @@ public class AtendimentoController {
      * </h2>
      *
      * @param atendimentoDTO DTO responsável pela exposição dos dados necessários para inserção do atendimento.
-     * @param result Captura os erros de validação. Esses erros são verificados pela anotação @Valid do pacote Jakarta Validation
-     * @return {@link ResponseEntity} com o {@link SuccessResponseDTO} e Status Code {@link HttpStatus#OK 201} e {@link HttpStatus#BAD_REQUEST 400}.
+     * @param result Captura os erros de validação. Esses erros são verificados pela anotação @Valid do pacote Jakarta Validation.
+     * @return {@link ResponseEntity} com o {@link SuccessResponseDTO} e Status Code {@link HttpStatus#OK 201} ou {@link HttpStatus#BAD_REQUEST 400}.
+     *
      * @see ResponseEntity
      * @see SuccessResponseDTO
      * @see HttpStatus
@@ -97,17 +99,17 @@ public class AtendimentoController {
      */
     @PostMapping
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Para atendimentos inseridos com sucesso"),
-            @ApiResponse(responseCode = "400", description = "Campos com nulos ou fora do padrão")
+            @ApiResponse(responseCode = "201", description = "Para atendimentos inseridos com sucesso", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "400", description = "Campos com nulos ou fora do padrão", useReturnTypeSchema = true)
     })
     @Operation(summary = "Adicionar Atendimento", description = "Endpoint para adiciona um novo atendimento")
     public ResponseEntity<Object> save(@RequestBody @Valid AtendimentoRequestDTO atendimentoDTO, BindingResult result){
-        HelpersLogs.logInfoController("POST", CLASS_NAME, "save", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.POST.name(), CLASS_NAME, "save", apiUrl);
 
         if (result.hasErrors()){
             Map<String, String> errors = BindingHandler.insertError(result);
-            HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.BAD_REQUEST, "Não foi possível inserir o atendimento.");
-            log.debug("AtendimentoController.save => Erros = [{}]", errors);
+            HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.BAD_REQUEST, "Não foi possível inserir o atendimento.");
+            log.debug("{}.save => Erros = [{}]", CLASS_NAME, errors);
 
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(errors);
@@ -118,7 +120,7 @@ public class AtendimentoController {
         ResponseEntity<Object> response = ResponseEntity.status(HttpStatus.CREATED)
                 .body(atendimentoService.inserirAtendimento(atendimentoDTO));
 
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.CREATED, "Atendimento inserido.");
+        HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.CREATED, "Atendimento inserido.");
         return response;
 
     }
@@ -131,25 +133,29 @@ public class AtendimentoController {
      *     No service é passado o 'ID' do usuário para a query no banco que realizou a requisição.
      * </p>
      * @return {@link ResponseEntity} com um List<{@link AtendimentoResponseDTO}> e Status Code {@link HttpStatus#OK 200}.
-     * Pode retornar uma lista vazia caso não tenham atendimentos no sistema.
+     *
+     * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso o atendimento não seja encontrado - {@link HttpStatus#NOT_FOUND 404}.
+     *
      * @see ResponseEntity
      * @see AtendimentoResponseDTO
      * @see HttpStatus
      */
     @GetMapping("/historico")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = ATENDIMENTO_FOUND)
+            @ApiResponse(responseCode = "200", description = ATENDIMENTO_FOUND, useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "404", description = "Atendimentos não foram encontrados", useReturnTypeSchema = true)
     })
     @Operation(summary = "Listar o histórico de atendimentos", description = "Endpoint para listar todos os atendimentos feitos pelo barbeiro")
     public ResponseEntity<List<AtendimentoResponseDTO>> findHistorico(){
-        HelpersLogs.logInfoController("GET(/historico)", CLASS_NAME, "findHistorico", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.GET.name() + "(/historico)", CLASS_NAME, "findHistorico", apiUrl);
 
         log.debug("Buscando o histórico de atendimentos do usuário...");
         ResponseEntity<List<AtendimentoResponseDTO>> response = ResponseEntity.status(HttpStatus.OK)
                 .body(atendimentoService.listarHistorico());
 
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND);
+        HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND);
         return response;
+
     }
 
     /**
@@ -159,26 +165,31 @@ public class AtendimentoController {
      * <p>
      *     No service é passado o 'ID' do usuário para a query no banco que realizou a requisição.
      * </p>
-     * @return {@link ResponseEntity} com um List<{@link AtendimentoResponseDTO}> e Status Code {@link HttpStatus#OK 200}. Pode retornar uma lista vazia caso não tenham atendimentos no sistema.
+     * @return {@link ResponseEntity} com um List<{@link AtendimentoResponseDTO}> e Status Code {@link HttpStatus#OK 200} .
+     *
+     * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso o atendimento não seja encontrado - {@link HttpStatus#NOT_FOUND 404}.
+     *
      * @see ResponseEntity
      * @see AtendimentoResponseDTO
      * @see HttpStatus
      */
     @GetMapping
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = ATENDIMENTO_FOUND)
+            @ApiResponse(responseCode = "200", description = ATENDIMENTO_FOUND, useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "404", description = "Atendimentos não foram encontrados", useReturnTypeSchema = true)
     })
     @Operation(summary = "Listar atendimentos do dia", description = "Endpoint para listar todos os atendimentos do dia")
     public ResponseEntity<List<AtendimentoResponseDTO>> findAllTodayByUser(){
-        HelpersLogs.logInfoController("GET", CLASS_NAME, "findAllTodayByUser", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.GET.name(), CLASS_NAME, "findAllTodayByUser", apiUrl);
 
         log.debug("Buscando atendimentos do dia...");
         ResponseEntity<List<AtendimentoResponseDTO>> response = ResponseEntity.status(HttpStatus.OK)
                 .body(atendimentoService.listarAtendimentosHojeByUsuario());
 
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND);
+        HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND);
 
         return response;
+
     }
 
     /**
@@ -186,26 +197,31 @@ public class AtendimentoController {
      *     Endpoint para o 'Usuário' de nível Administrador poder listar todos os atendimentos da sua barbearia
      * </h2>
      *
-     * @return {@link ResponseEntity} com um List<{@link AtendimentoResponseDTO}> e Status Code {@link HttpStatus#OK 200}. Pode retornar uma lista vazia caso não tenham atendimentos no sistema.
+     * @return {@link ResponseEntity} com um List<{@link AtendimentoResponseDTO}> e Status Code {@link HttpStatus#OK 200}.
+     *
+     * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso o atendimento não seja encontrado - {@link HttpStatus#NOT_FOUND 404}.
+     *
      * @see ResponseEntity
      * @see AtendimentoResponseDTO
      * @see HttpStatus
      */
     @GetMapping("/admin")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = ATENDIMENTO_FOUND)
+            @ApiResponse(responseCode = "200", description = ATENDIMENTO_FOUND, useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "404", description = "Atendimentos não foram encontrados", useReturnTypeSchema = true)
     })
     @Operation(summary = "Listar todos os atendimentos by Administrador", description = "Endpoint para listar todos os atendimentos => Administrador")
     public ResponseEntity<List<AtendimentoResponseDTO>> findAllAdmin(){
-        HelpersLogs.logInfoController("GET(/admin)", CLASS_NAME, "findAllAdmin", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.GET.name() + "(/admin)", CLASS_NAME, "findAllAdmin", apiUrl);
 
         log.debug("Buscando todos os atendimentos...");
         ResponseEntity<List<AtendimentoResponseDTO>> response = ResponseEntity.status(HttpStatus.OK)
                 .body(atendimentoService.listarTodosAtendimentos());
 
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND);
+        HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND);
 
         return response;
+
     }
 
     /**
@@ -217,8 +233,10 @@ public class AtendimentoController {
      * </p>
      * @param id ID do atendimento que será excluído.
      * @return {@link ResponseEntity} com o {@link SuccessResponseDTO} e Status Code {@link HttpStatus#OK 200}.
+     *
      * @throws cloud.zenixapp.zenix.configs.exceptions.ConflictException Caso o atendimento já esteja excluído - {@link HttpStatus#CONFLICT 409}.
      * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso o atendimento não seja encontrado - {@link HttpStatus#NOT_FOUND 404}.
+     *
      * @see SuccessResponseDTO
      * @see ConflictException
      * @see NotFoundException
@@ -226,19 +244,19 @@ public class AtendimentoController {
      */
     @DeleteMapping(value = "/{id}")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Atendimento excluído do banco"),
-            @ApiResponse(responseCode = "410", description = "Atendimento já está excluído"),
-            @ApiResponse(responseCode = "404", description = "Atendimento não encontrado")
+            @ApiResponse(responseCode = "200", description = "Atendimento excluído do banco", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "409", description = "Atendimento já está excluído", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "404", description = "Atendimento não encontrado", useReturnTypeSchema = true)
     })
     @Operation(summary = "Deletar atendimento", description = "Endpoint para deletar um atendimento")
-    public ResponseEntity<SuccessResponseDTO> deleteAtendimento(@PathVariable String id) {
-        HelpersLogs.logInfoController("DELETE(/id)", CLASS_NAME, "deleteAtendimento", apiUrl);
+    public ResponseEntity<SuccessResponseDTO> deletarAtendimento(@PathVariable String id) {
+        HelpersLogs.logInfoController(HttpMethod.DELETE.name() + PARAMS, CLASS_NAME, "deletarAtendimento", apiUrl);
 
         log.debug("Deletando atendimento...");
         ResponseEntity<SuccessResponseDTO> response = ResponseEntity.status(HttpStatus.OK)
                 .body(atendimentoService.deletarAtendimento(id));
 
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, "Atendimento deletado.");
+        HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.OK, "Atendimento deletado.");
 
         return response;
 
@@ -258,8 +276,10 @@ public class AtendimentoController {
      * @param atendimentoRequestDTO DTO responsável pela exposição dos dados necessários para atualização de um atendimento.
      * @param result Captura os erros de validação. Esses erros são verificados pela anotação @Valid do pacote Jakarta Validation.
      * @return {@link ResponseEntity} com o {@link SuccessResponseDTO} e Status Code {@link HttpStatus#OK 200} e {@link HttpStatus#BAD_REQUEST 400} com {@link ErrorResponseDTO}.
+     *
      * @throws cloud.zenixapp.zenix.configs.exceptions.ConflictException Caso o atendimento esteja excluído - {@link HttpStatus#CONFLICT 409}.
      * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso o atendimento não seja encontrado - {@link HttpStatus#NOT_FOUND 404}.
+     *
      * @see SuccessResponseDTO
      * @see ConflictException
      * @see NotFoundException
@@ -269,14 +289,14 @@ public class AtendimentoController {
      */
     @PutMapping(value = "/{id}")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Atendimento atualizado"),
-            @ApiResponse(responseCode = "404", description = "Atendimento não encontrado"),
-            @ApiResponse(responseCode = "409", description = "Atendimento está excluído"),
-            @ApiResponse(responseCode = "400", description = "Campos com nulos ou fora do padrão")
+            @ApiResponse(responseCode = "200", description = "Atendimento atualizado", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "404", description = "Atendimento não encontrado", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "409", description = "Atendimento está excluído", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "400", description = "Campos com nulos ou fora do padrão", useReturnTypeSchema = true)
     })
     @Operation(summary = "Atualizar atendimento por ID", description = "Endpoint para atualiza um atendimento por ID")
-    public ResponseEntity<Object> updateByAtendimento(@PathVariable String id, @RequestBody @Valid AtendimentoRequestDTO atendimentoRequestDTO, BindingResult result) {
-        HelpersLogs.logInfoController("PUT(/id)", CLASS_NAME, "updateByAtendimento", apiUrl);
+    public ResponseEntity<Object> atualizarAtendimento(@PathVariable String id, @RequestBody @Valid AtendimentoRequestDTO atendimentoRequestDTO, BindingResult result) {
+        HelpersLogs.logInfoController(HttpMethod.PUT.name() + PARAMS, CLASS_NAME, "atualizarAtendimento", apiUrl);
 
         if(result.hasErrors()){
             if (BindingHandler.isErrorNull(result)){
@@ -284,18 +304,18 @@ public class AtendimentoController {
                 ResponseEntity<Object> response = ResponseEntity.status(HttpStatus.OK)
                         .body(atendimentoService.atualizarAtendimento(id, atendimentoRequestDTO));
 
-                HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, "Atendimento atualizado.");
+                HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.OK, "Atendimento atualizado.");
                 return response;
 
             }
             ErrorResponseDTO error = new ErrorResponseDTO(
                     HttpStatus.BAD_REQUEST.value(),
                     "Alguns campos estão fora do padrão",
-                    LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).toInstant(ZoneOffset.of("-03:00"))
+                    LocalDateTime.now(TIME_ZONE).toInstant(ZoneOffset.of("-03:00"))
             );
 
-            HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.BAD_REQUEST, "Não foi possível atualizar o atendimento.");
-            log.debug("AtendimentoController.updateByAtendimento => Erros = [{}]", error);
+            HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.BAD_REQUEST, "Não foi possível atualizar o atendimento.");
+            log.debug("{}.updateByAtendimento => Erros = [{}]", CLASS_NAME, error);
 
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(error);
@@ -305,7 +325,7 @@ public class AtendimentoController {
         ResponseEntity<Object> response = ResponseEntity.status(HttpStatus.OK)
                 .body(atendimentoService.atualizarAtendimento(id, atendimentoRequestDTO));
 
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, "Atendimento atualizado.");
+        HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.OK, "Atendimento atualizado.");
         return response;
 
     }
@@ -317,8 +337,10 @@ public class AtendimentoController {
      *
      * @param id 'ID' do atendimento que será ativado.
      * @return {@link ResponseEntity} com o {@link SuccessResponseDTO} e Status Code {@link HttpStatus#OK 200}.
+     *
      * @throws cloud.zenixapp.zenix.configs.exceptions.ConflictException Caso o atendimento já esteja ativado - {@link HttpStatus#CONFLICT 409}.
      * @throws cloud.zenixapp.zenix.configs.exceptions.NotFoundException Caso o atendimento não seja encontrado - {@link HttpStatus#NOT_FOUND 404}.
+     *
      * @see SuccessResponseDTO
      * @see ConflictException
      * @see NotFoundException
@@ -326,19 +348,19 @@ public class AtendimentoController {
      */
     @PatchMapping("/{id}")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Atendimento ativado"),
-            @ApiResponse(responseCode = "404", description = "Atendimento não encontrado"),
-            @ApiResponse(responseCode = "409", description = "Atendimento não está excluído")
+            @ApiResponse(responseCode = "200", description = "Atendimento ativado", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "404", description = "Atendimento não encontrado", useReturnTypeSchema = true),
+            @ApiResponse(responseCode = "409", description = "Atendimento não está excluído", useReturnTypeSchema = true)
     })
     @Operation(summary = "Ativar atendimento", description = "Endpoint para ativar um atendimento do sistema")
     public ResponseEntity<SuccessResponseDTO> ativarAtendimento(@PathVariable String id) {
-        HelpersLogs.logInfoController("PATCH(/id)", CLASS_NAME, "ativarAtendimento", apiUrl);
+        HelpersLogs.logInfoController(HttpMethod.PATCH.name() + PARAMS, CLASS_NAME, "ativarAtendimento", apiUrl);
 
         log.debug("Ativando atendimento...");
         ResponseEntity<SuccessResponseDTO> response = ResponseEntity.status(HttpStatus.OK)
                 .body(atendimentoService.ativarAtendimento(id));
 
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, "Atendimento ativado.");
+        HelpersLogs.logResponse(CAMADA_CONTROLLER, ENTITY_NAME, HttpStatus.OK, "Atendimento ativado.");
 
         return response;
     }

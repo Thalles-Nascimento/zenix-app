@@ -7,10 +7,10 @@ services:
     volumes:
       - db_data_zenixapp:/var/lib/mysql
     environment:
-      MYSQL_ROOT_PASSWORD: zenixapp
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Error}
       MYSQL_DATABASE: zenix_db
-      MYSQL_USER: zenix_user
-      MYSQL_PASSWORD: Zenix_User
+      MYSQL_USER: ${DB_USER:?Error}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Error}
     ports:
       - "3307:3306"
     healthcheck:
@@ -25,6 +25,11 @@ services:
     container_name: zenixapp-server
     build:
       dockerfile: Dockerfile
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?Error}
+      DB_USER: ${DB_USER:?Error}
+      SECURITY_KEY: ${SECURITY_KEY:?Error}
+      DB_URL: ${DB_URL:?Error}
     image: zenixapp-server:1.0.0
     ports:
       - "8080:9090"

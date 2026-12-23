@@ -46,7 +46,7 @@ O fluxo, em resumo:
 ```mermaid
 flowchart TD
     SPA["SPA React<br/>Vite + TypeScript"]
-    API["API REST<br/>/api/v1"]
+    API["API REST<br/>/api/v2"]
     SEC["Spring Security<br/>JWT em cookie httpOnly"]
     DB[("MySQL")]
 
@@ -69,7 +69,7 @@ flowchart TD
                v
   Backend (Spring Boot)
   +---------------------------+
-  |  API REST  /api/v1        |
+  |  API REST  /api/v2        |
   |  Spring Security + JWT    |
   +---------------------------+
                |
@@ -123,49 +123,13 @@ zenix-app/
 
 ### Pré-requisitos
 
-- Java 21
-- Maven (ou o wrapper `./mvnw` já incluso no projeto)
-- Node.js 20+ e npm
-- MySQL 8 acessível (local ou remoto)
+1- Docker instalado e configurado
 
-### Variáveis de ambiente (backend)
-
-O backend espera as seguintes variáveis de ambiente (não há `.env` versionado no repositório):
-
-| Variável | Descrição |
-|---|---|
-| `DB_URL` | URL de conexão JDBC com o MySQL |
-| `DB_USER` | Usuário do banco de dados |
-| `DB_PASSWORD` | Senha do banco de dados |
-| `SECURITY_KEY` | Segredo usado para assinar os tokens JWT |
-
-### Subindo o backend
-
-```bash
-cd backend
-./mvnw spring-boot:run
-```
-
-A API sobe por padrão em `http://localhost:9090/api/v1`. Com o servidor rodando, a documentação interativa da API (Swagger UI) fica disponível em `http://localhost:9090/swagger-ui/index.html`.
-
-### Subindo o frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-A aplicação sobe por padrão em `http://localhost:5173`.
-
-## Issues conhecidas
-
-- O arquivo `backend/ZenixApp` contém uma definição docker-compose válida (serviços de MySQL e da API), mas está sem a extensão `.yml`/`.yaml` — por isso o Docker Compose não o reconhece automaticamente, e os scripts `build.sh`/`build.ps1` não o utilizam como esperado. Até que isso seja corrigido, prefira subir o backend manualmente (`./mvnw spring-boot:run`) apontando para uma instância própria do MySQL.
+2- Consulte as respectivas pastas, backend e frontend, para conseguir rodar a aplicação.
 
 ## Roadmap
 
-O projeto está evoluindo o modelo de dados de clientes e planos para suportar múltiplos tenants (barbearias distintas isoladas na mesma base), caminhando para um modelo SaaS.
+O projeto está evoluindo o modelo de dados para suportar múltiplos tenants (barbearias distintas isoladas na mesma base), caminhando para um modelo SaaS.
 
-## Documentação futura
-
-Documentação específica de cada camada será adicionada em `backend/README.md` e `frontend/README.md` em uma próxima etapa.
+## Issues
+- O Frontend está paralisado e pode não responder conforme esperado e apresentar erros. Estou trabalhando na API, para depois resolver os problemas do frontend.

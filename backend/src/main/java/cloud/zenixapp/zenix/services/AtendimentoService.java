@@ -21,10 +21,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
+
+import static cloud.zenixapp.zenix.configs.utils.HelpersVar.*;
 
 
 /**
@@ -47,18 +48,6 @@ import java.util.Objects;
 @Service
 public class AtendimentoService {
 
-    // Mensagem padrão para exceções onde o objeto não foi encontrado.
-    private static final String MESSAGE_EXCEPTION_NOT_FOUND = "Atendimento não encontrado!";
-
-    // TimeZone padrão para as funções de LocalDateTime.now().
-    private static final ZoneId TIME_ZONE = ZoneId.of("America/Sao_Paulo");
-
-    // Mensagem padrão para exceções onde o objeto foi excluído.
-    private static final String  MESSAGE_EXCEPTION_EXCLUIDO = "Atendimento está excluído!";
-
-    // Camada padrão para 'log'
-    private static final String CAMADA = "SERVICE";
-
     // Resposta padrão para 'log' de atendimentos encontrados
     private static final String ATENDIMENTO_FOUND = "Atendimentos encontrados";
 
@@ -67,8 +56,6 @@ public class AtendimentoService {
 
     // Entidade padrão para 'log'
     private static final String ENTITY_NAME = "Atendimento";
-
-    private static final String RESPONSE_DEBUG = "%s: %d";
 
     // Classe padrão para 'log'
     private static final String CLASS_NAME = "AtendimentoService";
@@ -138,7 +125,7 @@ public class AtendimentoService {
         );
 
         long fim = System.currentTimeMillis();
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.CREATED, successResponseDTO.message(), inicio, fim);
+        HelpersLogs.logResponse(CAMADA_SERVICE, ENTITY_NAME, HttpStatus.CREATED, successResponseDTO.message(), inicio, fim);
 
         return successResponseDTO;
     }
@@ -159,11 +146,15 @@ public class AtendimentoService {
 
         Usuarios user = (Usuarios) Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getPrincipal();
         List<AtendimentoResponseDTO> atendimentoResponseDTOList = atendimentoRepository.findByUsuariosAndDateAndTenant(user, LocalDateTime.now(TIME_ZONE).format(currentDate), TenantContext.getTenantId());
-        String mensagem = RESPONSE_DEBUG.formatted(ATENDIMENTO_FOUND, atendimentoResponseDTOList.size());
-        log.debug(mensagem);
+
+        if(atendimentoResponseDTOList.isEmpty()){
+            HelpersLogs.logException(LOGGER, "listarAtendimentosHojeByUsuario");
+            throw new NotFoundException(MESSAGE_EXCEPTION_NOT_FOUND);
+
+        }
 
         long fim = System.currentTimeMillis();
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND, inicio, fim);
+        HelpersLogs.logResponse(CAMADA_SERVICE, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND, inicio, fim);
 
         return atendimentoResponseDTOList;
     }
@@ -183,11 +174,15 @@ public class AtendimentoService {
         HelpersLogs.logInfoServices("Listar todos os atendimentos", CLASS_NAME, "listarTodosAtendimentos");
 
         List<AtendimentoResponseDTO> atendimentoResponseDTOList = atendimentoRepository.findAllByTenant(TenantContext.getTenantId());
-        String mensagem = RESPONSE_DEBUG.formatted(ATENDIMENTO_FOUND, atendimentoResponseDTOList.size());
-        log.debug(mensagem);
+
+        if(atendimentoResponseDTOList.isEmpty()){
+            HelpersLogs.logException(LOGGER, "listarTodosAtendimentos");
+            throw new NotFoundException(MESSAGE_EXCEPTION_NOT_FOUND);
+
+        }
 
         long fim = System.currentTimeMillis();
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND, inicio, fim);
+        HelpersLogs.logResponse(CAMADA_SERVICE, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND, inicio, fim);
 
         return atendimentoResponseDTOList;
     }
@@ -208,11 +203,15 @@ public class AtendimentoService {
 
         Usuarios user = (Usuarios) Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getPrincipal();
         List<AtendimentoResponseDTO> atendimentoResponseDTOList = atendimentoRepository.findByUsuariosAndTenant(user, TenantContext.getTenantId());
-        String mensagem = RESPONSE_DEBUG.formatted(ATENDIMENTO_FOUND, atendimentoResponseDTOList.size());
-        log.debug(mensagem);
+
+        if(atendimentoResponseDTOList.isEmpty()){
+            HelpersLogs.logException(LOGGER, "listarHistorico");
+            throw new NotFoundException(MESSAGE_EXCEPTION_NOT_FOUND);
+
+        }
 
         long fim = System.currentTimeMillis();
-        HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND, inicio, fim);
+        HelpersLogs.logResponse(CAMADA_SERVICE, ENTITY_NAME, HttpStatus.OK, ATENDIMENTO_FOUND, inicio, fim);
         return atendimentoResponseDTOList;
     }
 
@@ -244,7 +243,7 @@ public class AtendimentoService {
         return atendimentoRepository.findByIdAndTenant(id, tenantId)
                 .map(atendimento -> {
                     if (atendimento.status() == -1) {
-                        HelpersLogs.logException(LOGGER, "deletarAtendimento(String)");
+                        HelpersLogs.logException(LOGGER, "deletarAtendimento");
                         throw new ConflictException(MESSAGE_EXCEPTION_EXCLUIDO);
 
                     }
@@ -258,7 +257,7 @@ public class AtendimentoService {
                     );
 
                     long fim = System.currentTimeMillis();
-                    HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, successResponseDTO.message(), inicio, fim);
+                    HelpersLogs.logResponse(CAMADA_SERVICE, ENTITY_NAME, HttpStatus.OK, successResponseDTO.message(), inicio, fim);
 
                     return successResponseDTO;
 
@@ -293,7 +292,7 @@ public class AtendimentoService {
         return atendimentoRepository.findById(id, TenantContext.getTenantId())
                 .map(atendimento -> {
                     if(atendimento.getStatus() == -1){
-                        HelpersLogs.logException(LOGGER, "atualizarAtendimento(String)");
+                        HelpersLogs.logException(LOGGER, "atualizarAtendimento");
                         throw new ConflictException(MESSAGE_EXCEPTION_EXCLUIDO);
 
                     }
@@ -307,7 +306,7 @@ public class AtendimentoService {
                     );
 
                     long fim = System.currentTimeMillis();
-                    HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, successResponseDTO.message(), inicio, fim);
+                    HelpersLogs.logResponse(CAMADA_SERVICE, ENTITY_NAME, HttpStatus.OK, successResponseDTO.message(), inicio, fim);
 
                     return successResponseDTO;
 
@@ -343,7 +342,7 @@ public class AtendimentoService {
         return atendimentoRepository.findByIdAndTenant(id, tenantId)
                 .map(atendimento -> {
                     if(atendimento.status() == 1){
-                        HelpersLogs.logException(LOGGER, "ativarAtendimento(String)");
+                        HelpersLogs.logException(LOGGER, "ativarAtendimento");
                         throw new ConflictException("Atendimento já está ativo!");
 
                     }
@@ -358,7 +357,7 @@ public class AtendimentoService {
                     );
 
                     long fim = System.currentTimeMillis();
-                    HelpersLogs.logResponse(CAMADA, ENTITY_NAME, HttpStatus.OK, successResponseDTO.message(), inicio, fim);
+                    HelpersLogs.logResponse(CAMADA_SERVICE, ENTITY_NAME, HttpStatus.OK, successResponseDTO.message(), inicio, fim);
 
                     return successResponseDTO;
 
