@@ -268,7 +268,10 @@ docker compose up
 
 A API sobe por padrão em `http://localhost:8080/api/v2`.
 
-[//]: # (## Testes automatizados)
+## Testes unitários
+
+- FilaServiceTest: Testei inicialmente as formas de inserção de um cliente na fila.
+
 
 [//]: # ()
 [//]: # (```bash)

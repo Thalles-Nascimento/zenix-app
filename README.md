@@ -46,7 +46,7 @@ O fluxo, em resumo:
 ```mermaid
 flowchart TD
     SPA["SPA React<br/>Vite + TypeScript"]
-    API["API REST<br/>/api/v1"]
+    API["API REST<br/>/api/v2"]
     SEC["Spring Security<br/>JWT em cookie httpOnly"]
     DB[("MySQL")]
 
@@ -130,3 +130,6 @@ zenix-app/
 ## Roadmap
 
 O projeto está evoluindo o modelo de dados para suportar múltiplos tenants (barbearias distintas isoladas na mesma base), caminhando para um modelo SaaS.
+
+## Issues
+- O Frontend está paralizado e pode não responder conforme esperado e apresentar erros. Estou trabalhando na API, para depois resolver os problemas do frontend.
