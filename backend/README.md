@@ -13,7 +13,7 @@
 
 ## Sobre este módulo
 
-Este é o backend do Zenix App: uma API REST em Java/Spring Boot responsável pelas regras de negócio, persistência e autenticação do sistema de gestão de barbearias. É consumida pela SPA em [`frontend/`](../frontend).
+Este é o backend do ZenixApp: uma API REST em Java/Spring Boot responsável pelas regras de negócio, persistência e autenticação do sistema de gestão de barbearias. É consumida pela SPA em [`frontend/`](../frontend).
 
 ## Arquitetura
 
@@ -142,7 +142,7 @@ Campos completos de cada entidade estão nas classes em `models/entities/` e nos
 `Servicos` e `FormaPagamento` são catálogos consultados pelas demais entidades, sem chave estrangeira formal — a maioria das entidades usa exclusão lógica (`status = 1` ativo / `-1` excluído) em vez de remoção física.
 
 ## Endpoint Health Check
-- Execute `http://localhost:9090/api/v2/health` para checar a saúde da aplicação
+- Execute `http://localhost:8080/api/v2/health` para checar a saúde da aplicação
 
 ## Stack tecnológica
 
@@ -221,7 +221,7 @@ O sistema é multi-tenant: cada barbearia cadastrada (`Tenants`) tem seus dados 
 | Unidades     | `/api/v2/unidades`     | Gestão de unidades/filiais                                                   | Autenticado                                           |
 | Usuários     | `/api/v2/users`        | Login/logout, sessão (`/me`), registro e gestão de usuários/barbeiros        | Público (login, listar barbeiros por unidade) + Autenticado (demais) + ADMIN (registro/gestão) |
 
-Com a aplicação rodando, o detalhe completo de cada rota (parâmetros, schemas de request/response) está disponível no Swagger UI: `http://localhost:9090/swagger-ui/index.html`.
+Com a aplicação rodando, o detalhe completo de cada rota (parâmetros, schemas de request/response) está disponível no Swagger UI: `http://localhost:8080/swagger-ui/index.html`.
 
 ## Como executar localmente
 
@@ -231,13 +231,14 @@ Com a aplicação rodando, o detalhe completo de cada rota (parâmetros, schemas
 
 ### Variáveis de ambiente
 
-- Veja o arquivo `example.env`
+- Veja o arquivo `example_env.md`
 
-| Variável | Descrição |
-|---|---|
-| `DB_URL` | URL de conexão JDBC com o MySQL |
-| `DB_USER` | Usuário do banco de dados |
-| `DB_PASSWORD` | Senha do banco de dados |
+| Variável | Descrição                                |
+|---|------------------------------------------|
+| `DB_URL` | URL de conexão JDBC com o MySQL          |
+| `DB_USER` | Usuário do banco de dados                |
+| `DB_PASSWORD` | Senha do usuáriuo do banco de dados      |
+| `DB_ROOT_PASSWORD` | Senha do Root do banco de dados    |
 | `SECURITY_KEY` | Segredo usado para assinar os tokens JWT |
 
 ### Docker
@@ -247,9 +248,7 @@ O `Dockerfile` é executado em estágios:
 `maven:4.0.0-rc-4-eclipse-temurin-21-alpine` como base. O comando para gerar o jar possui resiliência contra falhas
 temporárias.
 - **Stage Run:** Estágio de execução da aplicação. Ele roda em cima da imagem do `alpine:latest` que é uma imagem leve
-do Linux. Copia o arquivo `.env` e o `.jar` gerado no estágio de build, executando a aplicação com `java -jar zenixapp.jar`.
-A leitura do `.env` já é feita pelo próprio `application.properties` (`spring.config.import=file:.env[.properties]`), sem
-precisar de parâmetro extra no `CMD`.
+do Linux. Copia o arquivo `.jar` gerado no estágio de build, executando a aplicação com `java -jar zenixapp.jar`.
 
 O `Docker Compose` está com os dois serviços necessários para rodar a API.
 

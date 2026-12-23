@@ -20,8 +20,6 @@ FROM alpine:latest AS stagerun
 RUN apk add --no-cache openjdk21-jre
 
 WORKDIR /zenixapp
-# Copia o arquivo onde você configura as suas variáveis de ambiente do banco de dados
-COPY .env /zenixapp
 
 COPY --from=stageBuild /builder/target/*.jar /zenixapp/zenixapp.jar
 

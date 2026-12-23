@@ -1,19 +1,13 @@
-# Configurando o arquivo .env
+# Configurando o arquivo .env e .env.dev
 
-## 1 - Config padrão para Docker
+## 1 - Config padrão para Docker - Criar arquivo .env
 DB_PASSWORD=<sua_senha>
 
 DB_USER=<seu_user>
 
-SECURITY_KEY=<sua secret_key>
+SECURITY_KEY=<sua_secret_key>
 
-DB_URL=jdbc:mysql://mysql:3306/<database>?connectionTimeZone=GMT-03:00&forceConnectionTimeZoneToSession=true
+DB_URL=jdbc:mysql://mysql:3306/zenix_db?connectionTimeZone=GMT-03:00&forceConnectionTimeZoneToSession=true
 
-## 2 - Config padrão para rodar localmente
-DB_PASSWORD=<sua_senha>
+DB_ROOT_PASSWORD=<senha_root_mysql>
 
-DB_USER=<seu_user>
-
-SECURITY_KEY=<sua secret_key>
-
-DB_URL=jdbc:mysql://localhost:3306/<database>?connectionTimeZone=GMT-03:00&forceConnectionTimeZoneToSession=true

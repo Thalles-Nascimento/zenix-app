@@ -7,3 +7,4 @@ example_env.md
 target/
 mvnw
 mvnw.cmd
+.env
