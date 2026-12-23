@@ -1,5 +1,6 @@
 package cloud.zenixapp.zenix.repositories;
 
+import cloud.zenixapp.zenix.models.dtos.responses.filas.FilaResponseSimplesDTO;
 import cloud.zenixapp.zenix.models.entities.Fila;
 import cloud.zenixapp.zenix.models.interfaces.FilaProjectionView;
 import cloud.zenixapp.zenix.models.interfaces.FilaSimplesView;
@@ -29,7 +30,16 @@ public interface FilaAtendimentoRepository extends JpaRepository<Fila, String> {
     @NativeQuery("UPDATE fila_atendimentos SET fila_usuario_id = :usuarioId WHERE id = :id AND tenant_id = :tenantId")
     void setarUsuario(@Param("id") String id, @Param("tenantId") String tenantId, @Param("usuarioId") String usuarioId);
 
-    boolean existsByNomeClienteAndTenant(String nomeCliente, String tenant);
+    @Query("""
+        SELECT new cloud.zenixapp.zenix.models.dtos.responses.filas.
+                FilaResponseSimplesDTO(
+                    f.nomeCliente,
+                    f.status
+                )
+                FROM Fila f
+                WHERE f.nomeCliente = :nomeCliente AND f.tenant = :tenant AND f.status != 2
+        """)
+    Optional<FilaResponseSimplesDTO> verificarExistenciaCliente(@Param("nomeCliente") String nomeCliente, @Param("tenant") String tenant);
 
     @NativeQuery(
             value = "SELECT " +
