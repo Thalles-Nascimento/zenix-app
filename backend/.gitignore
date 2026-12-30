@@ -3,7 +3,9 @@ target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-.env
+dev.env
+prod.env
+*.env
 .env.local
 src.zip
 ${project.build.directory}/
