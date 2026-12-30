@@ -22,6 +22,8 @@ public interface ClienteRepository extends JpaRepository<Clientes, String> {
                 ClientePlanosResumoResponseDTO(
                     c.id,
                     c.nomeCliente,
+                    c.email,
+                    c.cpf,
                     new cloud.zenixapp.zenix.models.dtos.responses.telefones.TelefoneClienteResponseDTO(
                         tc.telefoneCliente
                     ),
@@ -90,6 +92,8 @@ public interface ClienteRepository extends JpaRepository<Clientes, String> {
                 ClienteSimplesPlanosResponseDTO(
                     c.id,
                     c.nomeCliente,
+                    c.email,
+                    c.cpf,
                     new cloud.zenixapp.zenix.models.dtos.responses.telefones.TelefoneClienteResponseDTO(
                         tc.telefoneCliente
                     ),
@@ -110,6 +114,8 @@ public interface ClienteRepository extends JpaRepository<Clientes, String> {
                 ClientePlanosResumoResponseDTO(
                     c.id,
                     c.nomeCliente,
+                    c.email,
+                    c.cpf,
                     new cloud.zenixapp.zenix.models.dtos.responses.telefones.TelefoneClienteResponseDTO(
                         tc.telefoneCliente
                     ),
@@ -128,6 +134,11 @@ public interface ClienteRepository extends JpaRepository<Clientes, String> {
         """)
     List<ClientePlanosResumoResponseDTO> findAll(@Param("tenantId") String tenantId);
 
+    boolean existsByTelefoneCliente(TelefoneCliente telefoneCliente);
+
+    boolean existsByCpf(String cpf);
+
+    boolean existsByEmail(String email);
 
     Optional<Clientes> findByIdAndTenant(String id, String tenant);
 
