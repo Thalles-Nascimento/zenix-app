@@ -1,51 +1,62 @@
 package cloud.zenixapp.zenix.services;
 
 import cloud.zenixapp.zenix.configs.TenantContext;
-import cloud.zenixapp.zenix.configs.exceptions.ConflictException;
-import cloud.zenixapp.zenix.models.dtos.requests.FilaRequestDTO;
+import cloud.zenixapp.zenix.configs.exceptions.NotFoundException;
+import cloud.zenixapp.zenix.configs.mappers.AtendimentoMapper;
+import cloud.zenixapp.zenix.models.dtos.requests.AtendimentoRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.SuccessResponseDTO;
-import cloud.zenixapp.zenix.models.dtos.responses.filas.FilaResponseSimplesDTO;
+import cloud.zenixapp.zenix.models.dtos.responses.atendimentos.AtendimentoResponseDTO;
+import cloud.zenixapp.zenix.models.entities.Atendimento;
 import cloud.zenixapp.zenix.models.entities.Usuarios;
-import cloud.zenixapp.zenix.models.enums.StatusFilaEnum;
 import cloud.zenixapp.zenix.models.enums.UsuariosRoleEnum;
-import cloud.zenixapp.zenix.repositories.FilaAtendimentoRepository;
+import cloud.zenixapp.zenix.repositories.AtendimentoRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
+import static cloud.zenixapp.zenix.configs.utils.HelpersVar.TIME_ZONE;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AtendimentoServiceTest {
 
     @InjectMocks
-    private FilaService filaService;
+    private AtendimentoService atendimentoService;
 
     @Mock
-    private FilaAtendimentoRepository filaRepository;
+    private AtendimentoRepository atendimentoRepository;
 
     @Mock
-    private UsuarioService usuarioService;
+    private AtendimentoMapper atendimentoMapper;
 
-    private FilaRequestDTO clienteFila;
-    private FilaRequestDTO clienteFila2;
+    @Mock
+    private ClienteService clienteService;
+
+    private AtendimentoRequestDTO atendimento1;
+    private AtendimentoResponseDTO atendimentoResponseDTO;
     private Usuarios barbeiro;
+    private final DateTimeFormatter currentDate = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @BeforeEach
     void setUp() {
         TenantContext.setTenantId("tenant-1");
-
         barbeiro = new Usuarios();
         barbeiro.setId("barbeiro-1");
         barbeiro.setTenant("tenant-1");
@@ -53,21 +64,23 @@ class AtendimentoServiceTest {
         barbeiro.setEmail("barbeiro@teste.com");
         barbeiro.setGrupo(UsuariosRoleEnum.ADMIN);
 
-        clienteFila = new FilaRequestDTO("Cliente Teste",
-                new ArrayList<>(List.of("Corte")),
-                "21999999999",
+        atendimento1 = new AtendimentoRequestDTO("Cliente Teste",
+                new ArrayList<>(List.of("Corte", "Barba")),
                 "Pix",
-                barbeiro.getId(),
-                "unidade-1",
-                false);
+                null,
+                35.0
+                );
 
-        clienteFila2 = new FilaRequestDTO("Cliente Teste 2",
-                new ArrayList<>(List.of("Barba e Corte")),
-                "21989995944",
-                "Débito",
-                "",
-                "unidade-1",
-                true);
+        atendimentoResponseDTO = new AtendimentoResponseDTO(
+                "atendimento-1",
+                "Cliente teste",
+                new ArrayList<>(List.of("Corte, Barba")),
+                35.0,
+                "Pix",
+                "2026/12/30",
+                null,
+                1
+        );
 
 
     }
@@ -75,85 +88,151 @@ class AtendimentoServiceTest {
     @AfterEach
     void tearDown() {
         TenantContext.clear();
+        SecurityContextHolder.clearContext();
+
     }
 
     @Test
-    void deve_lancar_excecao_do_cliente_presente_na_fila() {
-        String tenant = TenantContext.getTenantId();
-        when(filaRepository.verificarExistenciaCliente("Cliente Teste", tenant))
-                .thenReturn(Optional.of(new FilaResponseSimplesDTO(
-                        "Cliente Teste",
-                        StatusFilaEnum.EM_ATENDIMENTO
-                )));
+    @DisplayName("Inserir Atendimento - Salvar normalmente")
+    void deve_salvar_atendimento() {
+        var authentication = new UsernamePasswordAuthenticationToken(barbeiro, null, barbeiro.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        var exception = assertThrows(ConflictException.class, () ->
-                filaService.inserirAtendimentoFila(clienteFila)
+        Atendimento atendimento = new Atendimento(
+                atendimento1.descricao(),
+                atendimento1.servico(),
+                atendimento1.valor(),
+                atendimento1.formaPagamento(),
+                atendimento1.observacao(),
+                barbeiro
         );
 
-        assertEquals("Cliente já está na fila", exception.getMessage());
-        verify(filaRepository, never()).save(any());
+        when(atendimentoMapper.inserirAtendimento(atendimento1))
+                .thenReturn(atendimento);
 
-
-    }
-
-    @Test
-    void deve_cadastrar_um_cliente_na_fila_sem_preferencia() {
-        String tenant = TenantContext.getTenantId();
-        when(filaRepository.verificarExistenciaCliente("Cliente Teste 2", tenant))
-                .thenReturn(Optional.empty());
-
-        assertThat(filaService.inserirAtendimentoFila(clienteFila2))
+        assertThat(atendimentoService.inserirAtendimento(atendimento1))
                 .isEqualTo(new SuccessResponseDTO(
-                        HttpStatus.OK.value(),
-                        "Cliente inserido na fila com sucesso!"
+                        HttpStatus.CREATED.value(),
+                        "Atendimento inserido com sucesso!"
                 ));
 
-        verify(usuarioService, never()).getUsuarioById(any());
-        verifyNoInteractions(usuarioService);
-        verify(filaRepository).save(any());
-
-
-    }
-    @Test
-    void deve_cadastrar_um_cliente_na_fila_com_preferencia_por_barbeiro() {
-        String tenant = TenantContext.getTenantId();
-        when(filaRepository.verificarExistenciaCliente("Cliente Teste", tenant))
-                .thenReturn(Optional.empty());
-
-        when(usuarioService.getUsuarioById("barbeiro-1"))
-                .thenReturn(barbeiro);
-
-        assertThat(filaService.inserirAtendimentoFila(clienteFila))
-                .isEqualTo(new SuccessResponseDTO(
-                        HttpStatus.OK.value(),
-                        "Cliente inserido na fila com sucesso!"
-                ));
-
-        verify(filaRepository).save(any());
-
+        assertEquals(atendimentoMapper.inserirAtendimento(atendimento1), atendimento);
 
     }
 
     @Test
-    void deve_retornar_verdadeiro_para_clientes_presente_na_fila() {
-        String tenant = TenantContext.getTenantId();
-        when(filaRepository.verificarExistenciaCliente(clienteFila.nomeCliente(), tenant))
-                .thenReturn(Optional.of(new FilaResponseSimplesDTO(
-                        clienteFila.nomeCliente(),
-                        StatusFilaEnum.EM_ATENDIMENTO
-                )));
+    @DisplayName("Inserir Atendimento - Lançar Exceção")
+    void nao_deve_salvar_atendimento_user_null() {
+        var exception = assertThrows(NotFoundException.class, () ->
+            atendimentoService.inserirAtendimento(atendimento1)
+        );
 
-        assertTrue(filaService.verificarClienteNaFila(clienteFila.nomeCliente(), tenant));
+        assertEquals("Não foi possível inserir atendimento!", exception.getMessage());
+        verify(atendimentoRepository, never()).save(any());
 
     }
 
     @Test
-    void deve_retornar_falso_para_clientes_presente_na_fila() {
+    @DisplayName("Listar Atendimento do Dia - Retorna um atendimento")
+    void deve_retornar_pelo_menos_um_atendimento_do_dia() {
+        var authentication = new UsernamePasswordAuthenticationToken(barbeiro, null, barbeiro.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
         String tenant = TenantContext.getTenantId();
-        when(filaRepository.verificarExistenciaCliente(clienteFila2.nomeCliente(), tenant))
-                .thenReturn(Optional.empty());
 
-        assertFalse(filaService.verificarClienteNaFila(clienteFila2.nomeCliente(), tenant));
+        when(atendimentoRepository.findByUsuariosAndDateAndTenant(
+                barbeiro,
+                LocalDateTime.now(TIME_ZONE).format(currentDate),
+                tenant)
+        ).thenReturn(List.of(atendimentoResponseDTO));
+
+        assertThat(atendimentoService.listarAtendimentosHojeByUsuario())
+                .isEqualTo(List.of(atendimentoResponseDTO));
+
 
     }
+
+    @Test
+    @DisplayName("Listar Atendimento do Dia - Lança exceção para lista vazia")
+    void deve_lancar_excecao_quando_lista_do_dia_for_vazia() {
+        var authentication = new UsernamePasswordAuthenticationToken(barbeiro, null, barbeiro.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        String tenant = TenantContext.getTenantId();
+
+        when(atendimentoRepository.findByUsuariosAndDateAndTenant(
+                barbeiro,
+                LocalDateTime.now(TIME_ZONE).format(currentDate),
+                tenant)
+        ).thenReturn(List.of());
+
+        var exception = assertThrows(NotFoundException.class, () ->
+                atendimentoService.listarAtendimentosHojeByUsuario()
+        );
+
+        assertEquals("Não encontrado!", exception.getMessage());
+
+    }
+
+    @Test
+    @DisplayName("Listar Atendimento do Dia - Lança exceção de usuário nulo")
+    void deve_lancar_excecao_quando_usuario_for_null() {
+        var exception = assertThrows(NotFoundException.class, () ->
+                atendimentoService.listarAtendimentosHojeByUsuario()
+        );
+
+        assertEquals("Não foi possível listar os atendimentos!", exception.getMessage());
+
+    }
+
+    @Test
+    @DisplayName("Listar Todos Atendimentos - Retorna um atendimento")
+    void deve_retornar_pelo_menos_um_atendimento() {
+        String tenant = TenantContext.getTenantId();
+
+        when(atendimentoRepository.findAllByTenant(tenant))
+                .thenReturn(List.of(atendimentoResponseDTO));
+
+        assertThat(atendimentoService.listarTodosAtendimentos())
+                .isEqualTo(List.of(atendimentoResponseDTO));
+
+
+    }
+
+    @Test
+    @DisplayName("Listar Todos Atendimentos - Lança exceção para lista vazia")
+    void deve_lancar_excecao_quando_lista_for_vazia() {
+        String tenant = TenantContext.getTenantId();
+
+        when(atendimentoRepository.findAllByTenant(tenant))
+                .thenReturn(List.of());
+
+        var exception = assertThrows(NotFoundException.class, () ->
+                atendimentoService.listarTodosAtendimentos()
+        );
+
+        assertEquals("Não encontrado!", exception.getMessage());
+
+    }
+
+//    @Test
+//    void deve_retornar_verdadeiro_para_clientes_presente_na_fila() {
+//        String tenant = TenantContext.getTenantId();
+//        when(filaRepository.verificarExistenciaCliente(clienteFila.nomeCliente(), tenant))
+//                .thenReturn(Optional.of(new FilaResponseSimplesDTO(
+//                        clienteFila.nomeCliente(),
+//                        StatusFilaEnum.EM_ATENDIMENTO
+//                )));
+//
+//        assertTrue(filaService.verificarClienteNaFila(clienteFila.nomeCliente(), tenant));
+//
+//    }
+//
+//    @Test
+//    void deve_retornar_falso_para_clientes_presente_na_fila() {
+//        String tenant = TenantContext.getTenantId();
+//        when(filaRepository.verificarExistenciaCliente(clienteFila2.nomeCliente(), tenant))
+//                .thenReturn(Optional.empty());
+//
+//        assertFalse(filaService.verificarClienteNaFila(clienteFila2.nomeCliente(), tenant));
+//
+//    }
 }
