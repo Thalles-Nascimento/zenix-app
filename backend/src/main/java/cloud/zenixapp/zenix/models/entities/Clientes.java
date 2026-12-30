@@ -16,8 +16,14 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class Clientes extends BaseEntity {
 
-    @Column(name = "cliente_nome", length = 120, unique = true)
+    @Column(name = "cliente_nome", length = 120)
     private String nomeCliente;
+
+    @Column(name = "cliente_email", unique = true)
+    private String email;
+
+    @Column(name = "cliente_cpf", unique = true, length = 11)
+    private String cpf;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "telefone_id")

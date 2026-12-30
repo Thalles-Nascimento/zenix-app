@@ -6,6 +6,8 @@ import cloud.zenixapp.zenix.models.dtos.responses.telefones.TelefoneClienteRespo
 public record ClienteSimplesPlanosResponseDTO(
         String id,
         String nomeCliente,
+        String email,
+        String cpf,
         TelefoneClienteResponseDTO telefone,
         int status,
         PlanosClienteResumoResponseDTO plano

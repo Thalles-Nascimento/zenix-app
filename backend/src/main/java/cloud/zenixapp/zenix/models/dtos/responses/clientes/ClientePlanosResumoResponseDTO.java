@@ -9,6 +9,8 @@ import java.time.LocalDate;
 public record ClientePlanosResumoResponseDTO(
         String id,
         String nomeCliente,
+        String email,
+        String cpf,
         TelefoneClienteResponseDTO telefone,
         @JsonFormat(pattern = "dd-MM-yyyy")
         LocalDate dataRenovacao,

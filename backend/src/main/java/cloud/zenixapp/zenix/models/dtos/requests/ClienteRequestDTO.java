@@ -1,5 +1,6 @@
 package cloud.zenixapp.zenix.models.dtos.requests;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
@@ -11,6 +12,13 @@ public record ClienteRequestDTO(
         )
         String nomeCliente,
 
-        String telefoneCliente
+        String telefoneCliente,
+
+        @Email(message = "E-mail inválido")
+        @NotNull(message = "O campo não pode ser nulo")
+        String email,
+
+        @NotNull(message = "O campo não pode ser nulo")
+        String cpf
 ) {
 }
