@@ -15,6 +15,7 @@ import cloud.zenixapp.zenix.repositories.AtendimentoRepository;
 import lombok.extern.log4j.Log4j2;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -96,6 +97,8 @@ public class AtendimentoService {
      * </p>
      * @param atendimentoDTO DTO responsável pela exposição dos dados necessários para inserção do atendimento.
      * @return {@link SuccessResponseDTO}
+     *
+     * @throws NotFoundException Para usuários nulos
      * @see Transactional
      * @see SuccessResponseDTO
      */
@@ -104,16 +107,21 @@ public class AtendimentoService {
         long inicio = System.currentTimeMillis();
         HelpersLogs.logInfoServices("Inserir atendimento", CLASS_NAME, "inserirAtendimento");
 
+        Authentication userAuth = SecurityContextHolder.getContext().getAuthentication();
+        if (userAuth == null) {
+            HelpersLogs.logException(LOGGER, "inserirAtendimento");
+            throw new NotFoundException("Não foi possível inserir atendimento!");
+        }
+
         String tenantId = TenantContext.getTenantId();
 
         // Atualiza o atendimento usado como referência para o Plano e o retorno do cliente
         clienteService.atualizarRetornoDoCliente(atendimentoDTO.descricao(), tenantId);
 
-        Usuarios userAuth = (Usuarios) Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getPrincipal();
         Atendimento atendimento = atendimentoMapper.inserirAtendimento(atendimentoDTO);
 
         atendimento.setDate(LocalDateTime.now(TIME_ZONE).format(currentDate));
-        atendimento.setUsuarios(userAuth);
+        atendimento.setUsuarios((Usuarios) userAuth.getPrincipal());
         atendimento.setTenant(tenantId);
 
 
@@ -144,8 +152,18 @@ public class AtendimentoService {
         long inicio = System.currentTimeMillis();
         HelpersLogs.logInfoServices("Listar atendimento de hoje", CLASS_NAME, "listarAtendimentosHoje");
 
-        Usuarios user = (Usuarios) Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getPrincipal();
-        List<AtendimentoResponseDTO> atendimentoResponseDTOList = atendimentoRepository.findByUsuariosAndDateAndTenant(user, LocalDateTime.now(TIME_ZONE).format(currentDate), TenantContext.getTenantId());
+        Authentication userAuth = SecurityContextHolder.getContext().getAuthentication();
+        if (userAuth == null) {
+            HelpersLogs.logException(LOGGER, "listarAtendimentosHojeByUsuario");
+            throw new NotFoundException("Não foi possível listar os atendimentos!");
+        }
+
+        List<AtendimentoResponseDTO> atendimentoResponseDTOList =
+                atendimentoRepository.findByUsuariosAndDateAndTenant(
+                        (Usuarios) userAuth.getPrincipal(),
+                        LocalDateTime.now(TIME_ZONE).format(currentDate),
+                        TenantContext.getTenantId()
+                );
 
         if(atendimentoResponseDTOList.isEmpty()){
             HelpersLogs.logException(LOGGER, "listarAtendimentosHojeByUsuario");
@@ -166,7 +184,9 @@ public class AtendimentoService {
      * <p>
      *     Este método é requisitado pelo administrador para listar todos os atendimentos da sua barbearia.
      * </p>
-     * @return List<{@link AtendimentoResponseDTO}> - Pode retornar uma lista vazia.
+     * @return List<{@link AtendimentoResponseDTO}>
+     *
+     * @throws  NotFoundException Para lista vazia
      * @see AtendimentoResponseDTO
      */
     public List<AtendimentoResponseDTO> listarTodosAtendimentos(){
