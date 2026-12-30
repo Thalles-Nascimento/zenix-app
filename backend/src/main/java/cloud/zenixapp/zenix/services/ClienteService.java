@@ -7,9 +7,7 @@ import cloud.zenixapp.zenix.configs.mappers.ClienteMapper;
 import cloud.zenixapp.zenix.configs.utils.HelpersLogs;
 import cloud.zenixapp.zenix.models.dtos.requests.ClientePlanoRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.requests.ClienteRequestDTO;
-import cloud.zenixapp.zenix.models.dtos.requests.ClienteUpdateRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.SuccessResponseDTO;
-import cloud.zenixapp.zenix.models.dtos.responses.atendimentos.AtendimentoResponseDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.clientes.ClientePlanosResumoResponseDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.clientes.ClienteSimplesPlanosResponseDTO;
 import cloud.zenixapp.zenix.models.entities.Clientes;
@@ -20,7 +18,6 @@ import cloud.zenixapp.zenix.repositories.TelefoneRepository;
 import lombok.extern.log4j.Log4j2;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +43,7 @@ import static cloud.zenixapp.zenix.configs.utils.HelpersVar.*;
  * {@link ClienteService#resetarContadoresMensais() Reseta contador mensal do plano do Cliente}
  * {@link ClienteService#inserirPlano(String, ClientePlanoRequestDTO) Inserir um plano ao Cliente}
  * {@link ClienteService#retirarPlano(String) Retira o plano do Cliente}
- * {@link ClienteService#atualizarCliente(String, ClienteUpdateRequestDTO) Atualizar um Cliente}
+ * {@link ClienteService#atualizarCliente(String, ClienteRequestDTO) Atualizar um Cliente}
  * {@link ClienteService#deletarCliente(String) Deleta um Cliente}
  * {@link ClienteService#ativarCliente(String) Ativa um Cliente}
  * {@link ClienteService#atualizarRetornoDoCliente(String, String) Atualiza retorno do Cliente}
@@ -114,10 +111,18 @@ public class ClienteService {
         long inicio = System.currentTimeMillis();
         HelpersLogs.logInfoServices("Inserir Cliente", CLASS_NAME, "inserirCliente");
 
+        if (clienteRepository.existsByEmail(clienteDTO.email()) || clienteRepository.existsByCpf(clienteDTO.cpf())){
+            long fim = System.currentTimeMillis();
+            log.debug("Cliente já existe. Execução {}ms", (fim - inicio));
+            throw new ConflictException("Cliente já existe!");
+        }
+
         String tenantId = TenantContext.getTenantId();
 
         Clientes cliente = new Clientes();
         cliente.setNomeCliente(clienteDTO.nomeCliente());
+        cliente.setEmail(clienteDTO.email());
+        cliente.setCpf(clienteDTO.cpf());
         cliente.setTenant(tenantId);
 
         log.debug("Buscando telefone no banco de dados...");
@@ -383,7 +388,7 @@ public class ClienteService {
     }
 
     @Transactional
-    public SuccessResponseDTO atualizarCliente(String id, ClienteUpdateRequestDTO clienteUpdateDTO){
+    public SuccessResponseDTO atualizarCliente(String id, ClienteRequestDTO clienteUpdateDTO){
         long inicio = System.currentTimeMillis();
         HelpersLogs.logInfoServices("Atualizar um Cliente", CLASS_NAME, "atualizarCliente");
 
