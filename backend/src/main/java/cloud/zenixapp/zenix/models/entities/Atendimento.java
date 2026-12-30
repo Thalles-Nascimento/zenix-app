@@ -160,4 +160,12 @@ public class Atendimento extends BaseEntity {
     @Column(name = "atendimento_status", nullable = false)
     private Integer status = 1;
 
+    public Atendimento(String descricao, List<String> servico, Double valor, String formaPagamento, String observacao, Usuarios usuarios) {
+        this.descricao = descricao;
+        this.servico = servico;
+        this.valor = valor;
+        this.formaPagamento = formaPagamento;
+        this.observacao = observacao;
+        this.usuarios = usuarios;
+    }
 }
