@@ -1,6 +1,6 @@
 package cloud.zenixapp.zenix.configs.mappers;
 
-import cloud.zenixapp.zenix.models.dtos.requests.ClienteUpdateRequestDTO;
+import cloud.zenixapp.zenix.models.dtos.requests.ClienteRequestDTO;
 import cloud.zenixapp.zenix.models.entities.Clientes;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -21,6 +21,6 @@ public interface ClienteMapper {
     @Mapping(target = "tenant", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
-    void atualizarCliente(@MappingTarget Clientes clientes, ClienteUpdateRequestDTO clienteUpdateRequestDTO);
+    void atualizarCliente(@MappingTarget Clientes clientes, ClienteRequestDTO clienteUpdateRequestDTO);
 
 }

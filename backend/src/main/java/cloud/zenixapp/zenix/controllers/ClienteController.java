@@ -6,7 +6,6 @@ import cloud.zenixapp.zenix.configs.handlers.BindingHandler;
 import cloud.zenixapp.zenix.configs.utils.HelpersLogs;
 import cloud.zenixapp.zenix.models.dtos.requests.ClientePlanoRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.requests.ClienteRequestDTO;
-import cloud.zenixapp.zenix.models.dtos.requests.ClienteUpdateRequestDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.ErrorResponseDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.SuccessResponseDTO;
 import cloud.zenixapp.zenix.models.dtos.responses.clientes.ClientePlanosResumoResponseDTO;
@@ -337,7 +336,7 @@ public class ClienteController {
             @ApiResponse(responseCode = "400", description = "Campo fora do padrão")
     })
     @Operation(summary = "Atualizar cliente por ID", description = "Endpoint para atualiza um cliente por ID")
-    public ResponseEntity<Object> atualizarCliente(@PathVariable String id, @RequestBody @Valid ClienteUpdateRequestDTO clienteUpdateRequestDTO, BindingResult result) {
+    public ResponseEntity<Object> atualizarCliente(@PathVariable String id, @RequestBody @Valid ClienteRequestDTO clienteUpdateRequestDTO, BindingResult result) {
         HelpersLogs.logInfoController(HttpMethod.PUT.name() + "(/[id])", CLASS_NAME, "atualizarCliente", apiUrl);
         String mensagem = "Cliente atualizado";
 
