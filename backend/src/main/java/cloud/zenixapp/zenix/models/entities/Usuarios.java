@@ -34,7 +34,7 @@ public class Usuarios extends BaseEntity implements UserDetails{
     @Column(name = "usuario_senha")
     private String senha;
 
-    @Column(name = "usuario_cpf", unique = true)
+    @Column(name = "usuario_cpf", unique = true, length = 11)
     private String cpf;
 
     @Column(name = "usuario_grupo")
@@ -107,9 +107,6 @@ public class Usuarios extends BaseEntity implements UserDetails{
 
     @Override
     public boolean isEnabled() {
-        if (enabled){
-            return true;
-        }
-        return false;
+        return enabled;
     }
 }

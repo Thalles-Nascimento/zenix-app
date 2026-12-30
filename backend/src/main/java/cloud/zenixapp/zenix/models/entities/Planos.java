@@ -17,7 +17,7 @@ import java.util.List;
 @NoArgsConstructor
 public class Planos extends BaseEntity{
 
-    @Column(name = "planos_descricao", unique = true)
+    @Column(name = "planos_descricao")
     private String planoDescricao;
 
     @Column(name = "planos_valor")
