@@ -23,8 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -66,7 +65,7 @@ class FilaServiceTest {
                 new ArrayList<>(List.of("Barba e Corte")),
                 "21989995944",
                 "Débito",
-                "barbeiro-1",
+                "",
                 "unidade-1",
                 true);
 
@@ -110,6 +109,7 @@ class FilaServiceTest {
                 ));
 
         verify(usuarioService, never()).getUsuarioById(any());
+        verifyNoInteractions(usuarioService);
         verify(filaRepository).save(any());
 
 
@@ -131,6 +131,29 @@ class FilaServiceTest {
 
         verify(filaRepository).save(any());
 
+
+    }
+
+    @Test
+    void deve_retornar_verdadeiro_para_clientes_presente_na_fila() {
+        String tenant = TenantContext.getTenantId();
+        when(filaRepository.verificarExistenciaCliente(clienteFila.nomeCliente(), tenant))
+                .thenReturn(Optional.of(new FilaResponseSimplesDTO(
+                        clienteFila.nomeCliente(),
+                        StatusFilaEnum.EM_ATENDIMENTO
+                )));
+
+        assertTrue(filaService.verificarClienteNaFila(clienteFila.nomeCliente(), tenant));
+
+    }
+
+    @Test
+    void deve_retornar_falso_para_clientes_presente_na_fila() {
+        String tenant = TenantContext.getTenantId();
+        when(filaRepository.verificarExistenciaCliente(clienteFila2.nomeCliente(), tenant))
+                .thenReturn(Optional.empty());
+
+        assertFalse(filaService.verificarClienteNaFila(clienteFila2.nomeCliente(), tenant));
 
     }
 }
