@@ -233,13 +233,14 @@ Com a aplicação rodando, o detalhe completo de cada rota (parâmetros, schemas
 
 - Veja o arquivo `example_env.md`
 
-| Variável | Descrição                                |
-|---|------------------------------------------|
-| `DB_URL` | URL de conexão JDBC com o MySQL          |
-| `DB_USER` | Usuário do banco de dados                |
-| `DB_PASSWORD` | Senha do usuáriuo do banco de dados      |
-| `DB_ROOT_PASSWORD` | Senha do Root do banco de dados    |
-| `SECURITY_KEY` | Segredo usado para assinar os tokens JWT |
+| Variável           | Descrição                                |
+|--------------------|------------------------------------------|
+| `DB_URL`           | URL de conexão JDBC com o MySQL          |
+| `DB_USER`          | Usuário do banco de dados                |
+| `DB_PASSWORD`      | Senha do usuáriuo do banco de dados      |
+| `DB_ROOT_PASSWORD` | Senha do Root do banco de dados          |
+| `DB_DATABASE`      | Banco de dados                           |
+| `SECURITY_KEY`     | Segredo usado para assinar os tokens JWT |
 
 ### Docker
 
@@ -257,20 +258,21 @@ O `Docker Compose` está com os dois serviços necessários para rodar a API.
 - Para executar em background, execute o comando abaixo:
 ```bash
 cd backend
-docker compose up -d
+docker compose --env-file <file> up -d
 ```
 
 - Para executar analisando os logs:
 ```bash
 cd backend
-docker compose up
+docker compose --env-file <file> up
 ```
 
 A API sobe por padrão em `http://localhost:8080/api/v2`.
 
 ## Testes unitários
 
-- FilaServiceTest: Testei inicialmente as formas de inserção de um cliente na fila.
+- [FilaServiceTest](./src/test/java/cloud/zenixapp/zenix/services/FilaServiceTest.java)
+- [AtendimentoServiceTest](./src/test/java/cloud/zenixapp/zenix/services/AtendimentoServiceTest.java)
 
 
 [//]: # ()
